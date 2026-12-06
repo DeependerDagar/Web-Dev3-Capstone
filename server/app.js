@@ -26,26 +26,16 @@ app.use(
   })
 );
 
-// Restricted credentialed CORS
-const allowedOrigins = [
-  ...config.clientUrl
-    .split(',')
-    .map((o) => o.trim().replace(/\/$/, ''))
-    .filter(Boolean),
-  'https://web-dev3-capstone-client-vh8w-phi.vercel.app',
-];
+// Credentialed CORS (reflects requesting origin cleanly for Vercel + localhost)
+const corsOptions = {
+  origin: true,
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+};
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error('CORS origin not allowed'), false);
-    },
-    credentials: true,
-  })
-);
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 app.use(cookieParser());
 app.use(express.json({ limit: '1mb' }));
