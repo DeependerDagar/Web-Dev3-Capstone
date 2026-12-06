@@ -19,6 +19,9 @@ import adminRoutes from './routes/adminRoutes.js';
 
 const app = express();
 
+// Render proxy ke peeche chalta hai (rate-limit + secure cookies ke liye zaruri)
+app.set('trust proxy', 1);
+
 // Security headers (allow cross-origin image rendering for company logos)
 app.use(
   helmet({
@@ -26,16 +29,37 @@ app.use(
   })
 );
 
-// Credentialed CORS (reflects requesting origin cleanly for Vercel + localhost)
+// ---------- CORS ----------
+const allowedOrigins = [
+  ...(config.clientUrl || '')
+    .split(',')
+    .map((o) => o.trim().replace(/\/$/, ''))
+    .filter(Boolean),
+  'https://web-dev3-capstone-client-vh8w-phi.vercel.app',
+  'https://web-dev3-capstone-client-vh8w-nopce3kig.vercel.app',
+  'http://localhost:5173',
+  'http://localhost:3000',
+];
+
+// Is project ke saare Vercel deployment/preview URLs allow karne ke liye
+const vercelPattern = /^https:\/\/web-dev3-capstone-client-vh8w[a-z0-9-]*\.vercel\.app$/;
+
 const corsOptions = {
-  origin: true,
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin) || vercelPattern.test(origin)) {
+      return callback(null, true);
+    }
+    console.warn('CORS blocked origin:', origin);
+    // Error throw mat karo, bas false do (warna CORS headers hi nahi lagte)
+    return callback(null, false);
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 };
 
 app.use(cors(corsOptions));
-app.options('*', cors(corsOptions));
+app.options('*', cors(corsOptions)); // preflight requests ke liye
 
 app.use(cookieParser());
 app.use(express.json({ limit: '1mb' }));
