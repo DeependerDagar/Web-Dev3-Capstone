@@ -27,10 +27,13 @@ app.use(
 );
 
 // Restricted credentialed CORS
-const allowedOrigins = config.clientUrl
-  .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean);
+const allowedOrigins = [
+  ...config.clientUrl
+    .split(',')
+    .map((o) => o.trim().replace(/\/$/, ''))
+    .filter(Boolean),
+  'https://web-dev3-capstone-client-vh8w-phi.vercel.app',
+];
 
 app.use(
   cors({
